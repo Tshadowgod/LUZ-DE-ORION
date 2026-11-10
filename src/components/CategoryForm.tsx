@@ -3,23 +3,31 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-type FormData = { name: string; icon: string; sortOrder: string };
-type Props = { mode: 'create' | 'edit'; categoryId?: number; initialData?: Partial<FormData> };
+type FormData = { name: string; icon: string; sortOrder: string; parentId: string };
+type Parent = { id: number; name: string; icon: string | null };
+type Props = {
+  mode: 'create' | 'edit'; categoryId?: number; initialData?: Partial<FormData>;
+  // Categorias principales que se pueden elegir como "dentro de"
+  parents: Parent[];
+  // Si la categoria ya tiene subcategorias, no puede volverse subcategoria
+  hasChildren?: boolean;
+};
 
 // Emojis sugeridos para elegir con un toque; igual se puede escribir cualquiera.
 const EMOJIS = ['💍', '📿', '🔗', '💠', '💎', '🔑', '🧴', '🛍️', '⌚', '👜', '👑', '✨', '🌙', '⭐', '🎀', '💐'];
 
-export default function CategoryForm({ mode, categoryId, initialData }: Props) {
+export default function CategoryForm({ mode, categoryId, initialData, parents, hasChildren = false }: Props) {
   const router = useRouter();
   const [form, setForm] = useState<FormData>({
     name: initialData?.name ?? '',
     icon: initialData?.icon ?? '',
     sortOrder: initialData?.sortOrder ?? '0',
+    parentId: initialData?.parentId ?? '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
@@ -31,7 +39,7 @@ export default function CategoryForm({ mode, categoryId, initialData }: Props) {
       const res = await fetch(url, {
         method: mode === 'create' ? 'POST' : 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: form.name, icon: form.icon, sortOrder: Number(form.sortOrder) || 0 }),
+        body: JSON.stringify({ name: form.name, icon: form.icon, sortOrder: Number(form.sortOrder) || 0, parentId: form.parentId ? Number(form.parentId) : null }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Error al guardar');
@@ -62,6 +70,22 @@ export default function CategoryForm({ mode, categoryId, initialData }: Props) {
         <label className={labelClass}>Nombre <span className="text-red-400">*</span></label>
         <input type="text" name="name" value={form.name} onChange={handleChange} required
           placeholder="Ej: Pulseras" className={inputClass} />
+      </div>
+
+      <div>
+        <label className={labelClass}>Dentro de</label>
+        <select name="parentId" value={form.parentId} onChange={handleChange} disabled={hasChildren}
+          className={`${inputClass} bg-white/60 disabled:opacity-60`}>
+          <option value="">— Ninguna (categoría principal) —</option>
+          {parents.filter((p) => p.id !== categoryId).map((p) => (
+            <option key={p.id} value={p.id}>{p.icon} {p.name}</option>
+          ))}
+        </select>
+        <p className="text-[11px] text-on-surface-variant/60 font-sans mt-1.5">
+          {hasChildren
+            ? 'Esta categoría ya tiene subcategorías, así que debe seguir siendo principal.'
+            : 'Elige una categoría si esta es una subdivisión (ej: “Plata” dentro de “Anillos”).'}
+        </p>
       </div>
 
       <div>

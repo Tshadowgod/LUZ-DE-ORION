@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { comprimirImagen } from '@/lib/comprimir-imagen';
 
-type Category = { id: number; name: string; slug: string; icon: string | null; color: string | null };
+type Category = { id: number; name: string; slug: string; icon: string | null; color: string | null; parentId?: number | null };
 type FormData = { name: string; description: string; price: string; stock: string; categoryId: string; imageUrl: string };
 type Props = { categories: Category[]; initialData?: Partial<FormData>; productId?: number; mode: 'create' | 'edit'; redirectTo?: string };
 
@@ -84,9 +84,12 @@ export default function ProductForm({ categories, initialData, productId, mode, 
           <select name="categoryId" value={form.categoryId} onChange={handleChange} required
             className={`${inputClass} bg-white/60`}>
             <option value="">Seleccionar…</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-            ))}
+            {categories.filter((c) => !c.parentId).flatMap((cat) => [
+              <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>,
+              ...categories.filter((c) => c.parentId === cat.id).map((sub) => (
+                <option key={sub.id} value={sub.id}>{'\u00A0\u00A0\u00A0└ '}{sub.icon} {cat.name} · {sub.name}</option>
+              )),
+            ])}
           </select>
         </div>
 

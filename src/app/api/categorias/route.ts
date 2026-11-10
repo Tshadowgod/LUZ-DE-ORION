@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { categories } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
+import { validParentId } from './parent';
 import { isAdminRequest } from '@/lib/auth';
 
 export async function GET() {
@@ -42,12 +43,18 @@ export async function POST(request: NextRequest) {
     slug = `${base}-${n++}`;
   }
 
+  const parentId = await validParentId(body.parentId, null);
+  if (parentId === false) {
+    return NextResponse.json({ error: 'La categoría principal elegida no es válida' }, { status: 400 });
+  }
+
   const [item] = await db.insert(categories).values({
     name: body.name.trim(),
     slug,
     icon: body.icon?.trim() || null,
     color: body.color?.trim() || null,
     sortOrder: Number.isFinite(Number(body.sortOrder)) ? Number(body.sortOrder) : 0,
+    parentId,
   }).returning();
 
   return NextResponse.json(item, { status: 201 });

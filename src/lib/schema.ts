@@ -9,6 +9,9 @@ export const categories = pgTable('categories', {
   color: varchar('color', { length: 50 }),
   // Orden manual de las pestanas; a igual valor se ordena por nombre
   sortOrder: integer('sort_order').default(0).notNull(),
+  // Si tiene valor, esta categoria es una subdivision de otra
+  // (ej: "Plata" dentro de "Anillos"). Solo se permite un nivel.
+  parentId: integer('parent_id'),
 });
 
 export const products = pgTable('products', {

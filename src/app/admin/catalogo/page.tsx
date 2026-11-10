@@ -7,7 +7,7 @@ import CategoryFilter from '@/components/CategoryFilter';
 import DeleteModal from '@/components/DeleteModal';
 import Link from 'next/link';
 
-type Category = { id: number; name: string; slug: string; icon: string | null; color: string | null };
+type Category = { id: number; name: string; slug: string; icon: string | null; color: string | null; parentId?: number | null };
 type Product  = { id: number; name: string; description: string | null; price: string | null;
                   stock: number; imageUrl: string | null; category: Category | null };
 

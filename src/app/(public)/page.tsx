@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { db } from '@/lib/db';
 import { products, categories, announcements } from '@/lib/schema';
-import { and, eq, desc } from 'drizzle-orm';
+import { and, eq, desc, isNull } from 'drizzle-orm';
 import Carousel from '@/components/Carousel';
 
 // Colecciones con ilustración propia en public/colecciones/<slug>.webp;
@@ -32,7 +32,7 @@ export default async function PublicHomePage() {
       }).from(products).leftJoin(categories, eq(products.categoryId, categories.id))
         .orderBy(desc(products.createdAt)).limit(8),
       db.select({ id: categories.id, name: categories.name, slug: categories.slug, icon: categories.icon })
-        .from(categories).orderBy(categories.name),
+        .from(categories).where(isNull(categories.parentId)).orderBy(categories.name),
     ]);
   } catch { /* DB not ready */ }
 

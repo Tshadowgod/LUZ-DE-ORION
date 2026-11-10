@@ -33,7 +33,7 @@ export default async function AdminCategoriasPage() {
       </div>
 
       <p className="text-sm text-on-surface-variant font-sans animate-fade-in">
-        Estas son las pestañas que verán tus clientes en el catálogo. La opción “Todas” siempre aparece automáticamente.
+        Estas son las pestañas que verán tus clientes en el catálogo. La opción “Todas” siempre aparece automáticamente. Las subcategorías (ej: tipos de anillos) aparecen como una segunda fila al elegir su categoría.
       </p>
 
       {cats.length === 0 ? (
@@ -48,8 +48,9 @@ export default async function AdminCategoriasPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {cats.map((cat, i) => {
-            const count = countByCat[cat.id] ?? 0;
+          {cats.filter((c) => !c.parentId).map((cat, i) => {
+            const subs = cats.filter((c) => c.parentId === cat.id);
+            const count = (countByCat[cat.id] ?? 0) + subs.reduce((n, s) => n + (countByCat[s.id] ?? 0), 0);
             return (
               <div key={cat.id} className={`liquid-glass glass-card rounded-[2rem] overflow-hidden animate-fade-up stagger-${Math.min(i + 1, 6)}`}>
                 <div className="flex gap-4 p-4 items-center">
@@ -60,6 +61,7 @@ export default async function AdminCategoriasPage() {
                     <h3 className="font-display text-base font-semibold text-on-background line-clamp-1">{cat.name}</h3>
                     <p className="text-xs text-on-surface-variant font-sans mt-0.5">
                       {count} {count === 1 ? 'pieza' : 'piezas'}
+                      {subs.length > 0 && ` · ${subs.length} ${subs.length === 1 ? 'subcategoría' : 'subcategorías'}`}
                     </p>
                   </div>
                   <span className="flex-shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold font-sans uppercase tracking-wide bg-surface-container text-on-surface-variant/60">
@@ -67,6 +69,36 @@ export default async function AdminCategoriasPage() {
                   </span>
                 </div>
                 <CategoryActions id={cat.id} editHref={`/admin/categorias/${cat.id}/editar`} />
+
+                {subs.length > 0 && (
+                  <div className="mx-4 mb-3 space-y-2 border-l-2 border-primary/20 pl-3">
+                    {subs.map((sub) => {
+                      const subCount = countByCat[sub.id] ?? 0;
+                      return (
+                        <div key={sub.id} className="liquid-glass-dark rounded-2xl">
+                          <div className="flex gap-3 px-3 pt-3 items-center">
+                            <span className="text-xl">{sub.icon || '🏷️'}</span>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-sans text-sm font-semibold text-on-background line-clamp-1">{sub.name}</p>
+                              <p className="text-[11px] text-on-surface-variant font-sans">
+                                {subCount} {subCount === 1 ? 'pieza' : 'piezas'} · Orden {sub.sortOrder}
+                              </p>
+                            </div>
+                          </div>
+                          <CategoryActions id={sub.id} editHref={`/admin/categorias/${sub.id}/editar`} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="px-4 pb-4">
+                  <Link href={`/admin/categorias/nueva?dentro=${cat.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold font-sans text-primary hover:opacity-70 transition-opacity">
+                    <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'wght' 300, 'opsz' 20" }}>add</span>
+                    Agregar subcategoría
+                  </Link>
+                </div>
               </div>
             );
           })}
